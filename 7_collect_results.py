@@ -3,9 +3,12 @@ from astropy.table import Table
 from tqdm.auto import tqdm
 import numpy as np
 import os
+import yaml
+
+OUT = yaml.safe_load(open('snakemake/config.yaml'))['output_dir']  # revision: output directory from the config
 
 def collect_results():
-    profiles_dir = 'output/data_radial_profiles/'
+    profiles_dir = f'{OUT}/data_radial_profiles/'
     fits_files = [os.path.join(profiles_dir, f) for f in os.listdir(profiles_dir) if f.endswith('.fits')]
     rows = []
 
@@ -34,13 +37,13 @@ def collect_results():
 
     master_table['has_profile'] = has_profile_lis
     print('initial selection based on radial 2 sigma sb limit',len(master_table[master_table['has_profile'] == 1]))
-    master_table.write('output/master_table.fits', overwrite=True)
+    master_table.write(f'{OUT}/master_table.fits', overwrite=True)
     return master_table
 
 
 def copy_diagnostic_plots(master_table):
-    src_dir   = 'output/plots/diagnostic_plot_all'
-    trget_dir = 'output/plots/diagnostic_plot_selected'
+    src_dir   = f'{OUT}/plots/diagnostic_plot_all'
+    trget_dir = f'{OUT}/plots/diagnostic_plot_selected'
     if os.path.exists(trget_dir):
         #remove existing directory
         os.system(f"rm -r {trget_dir}")

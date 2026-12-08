@@ -16,7 +16,7 @@ def extract_HaHb(full_fits_path, kernel_fits_path, line_fits_path, table_row_pat
     1 line-fit results
     2 segmentation map
     3 clear filter maps
-    4,5 Ha line map & line weight + NII correction based on Zahid+2014
+    4,5 Ha line map & line weight + NII correction based on Zahid+2013
     6,7 Hb line map & line weight + PSF matched (also error propagated for weightmap), with convolution kernel generated in upstream workflow
     """
     #try:
@@ -59,7 +59,10 @@ def extract_HaHb(full_fits_path, kernel_fits_path, line_fits_path, table_row_pat
                         
                 elif image.name == 'LINEWHT_HA':
                     image.header['NII_CORR'] = ('applied to LINE_HA', '[NII]/Ha ratio correction applied to LINE_HA')
-                    image.data = image.data / (1 + nii_ha_ratio)**2  #propagate weight correction
+                    #---------------------------------------------------------------
+                    # revision: weight (1/var) of Ha/(1+r) is w*(1+r)^2 (was divided)
+                    #---------------------------------------------------------------
+                    image.data = image.data * (1 + nii_ha_ratio)**2  #propagate weight correction
                         
 
                 if image.name == 'LINE_HB':

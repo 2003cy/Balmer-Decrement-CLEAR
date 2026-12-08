@@ -246,6 +246,7 @@ rule gen_radial_profiles:
         profile_fits = f"{radial_profiles_dir}/{{field}}_{{id}}_profile.fits",
     params:
         annuli_width = cfg_rp.get("annuli_width", 1),
+        pacman = "--pacman" if cfg_rp.get("pacman", False) else "",  # revision: off by default (referee Major 2)
     log:
         f"{run_dir}/logs/radial_profiles/{{field}}_{{id}}.log",
     shell:
@@ -256,6 +257,7 @@ rule gen_radial_profiles:
             --row_fits_path {input.row_fits} \
             --profile_fits_path {output.profile_fits} \
             --annuli_width {params.annuli_width} \
+            {params.pacman} \
             2>&1 | tee {log}
         """
 
@@ -265,6 +267,7 @@ rule diagnostic_plots:
         script="6_diag_plot.py",
         extracted_fits=f"{data_extracted_dir}/{{field}}_{{id}}_extracted.fits",
         profile_fits=f"{radial_profiles_dir}/{{field}}_{{id}}_profile.fits",
+        psf_ha=f"{psf_dir}/{{field}}_{{id}}_psf_ha.fits",  # revision: Ha PSF profile in the plot (referee Major 2)
     output:
         plot_png=f"{plt_dir}/diagnostic_plot_all/{{field}}_{{id}}.png",
     log:
@@ -276,5 +279,6 @@ rule diagnostic_plots:
             --extracted_fits_path {input.extracted_fits} \
             --profile_fits_path {input.profile_fits} \
             --save_plot_path {output.plot_png} \
+            --psf_ha_path {input.psf_ha} \
             2>&1 | tee {log}
         """

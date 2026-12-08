@@ -13,7 +13,7 @@ import  os
 import  argparse
 
 
-def gen_radial_profile(obj, image, weight, seg, annuli_width=1):
+def gen_radial_profile(obj, image, weight, seg, annuli_width=1, pacman=False):
     '''
     source function to perform elliptical annuli measurement -> radial profile
     '''
@@ -28,7 +28,12 @@ def gen_radial_profile(obj, image, weight, seg, annuli_width=1):
     #          bad pixel mask (bad weight)
     seg_mask = seg.data != obj['ID']
     padding_mask = image.data ==0
-    pack_mask = double_packman(image.data.shape[0],45,45)
+    #---------------------------------------------------------------
+    # Referee Major 2 ("grizli should mask neighbouring lines such as [SII] ...
+    # Was the mask applied to each individual position angle before drizzling, or after?"):
+    # applied after drizzling, while grizli already subtracts/masks other lines per exposure -> off by default
+    #---------------------------------------------------------------
+    pack_mask = double_packman(image.data.shape[0],45,45) if pacman else np.zeros(image.data.shape, bool)
     bad_pixel = weight.data <=0
     bad_values = np.isnan(image.data) | np.isinf(image.data)
 
@@ -64,7 +69,7 @@ def gen_radial_profile(obj, image, weight, seg, annuli_width=1):
     return r*image.header['PIXASEC'], sb_lis, sb_err_lis, sb_limit_lis #distace in arcsec
 
 #radial table for a given object
-def compute_bd_profile(row_fits_path,extracted_fits_path, profile_fits_path,seg_path=None,  annuli_widths=1):
+def compute_bd_profile(row_fits_path,extracted_fits_path, profile_fits_path,seg_path=None,  annuli_widths=1, pacman=False):
     
     table = Table.read(row_fits_path)
     obj = table[0]
@@ -80,11 +85,11 @@ def compute_bd_profile(row_fits_path,extracted_fits_path, profile_fits_path,seg_
         print(f"gen radial profile for Ha")
         #extract the radial profile surface brightness
         r, ha, ha_err, ha_limit = gen_radial_profile(
-            obj=obj,image=image_ha,weight=weight_ha,seg=seg,annuli_width = annuli_widths)      
+            obj=obj,image=image_ha,weight=weight_ha,seg=seg,annuli_width = annuli_widths, pacman=pacman)      
         
         print(f"gen radial profile for Hb")
         r, hb, hb_err, hb_limit = gen_radial_profile(
-            obj=obj,image=image_hb,weight=weight_hb,seg=seg,annuli_width = annuli_widths)
+            obj=obj,image=image_hb,weight=weight_hb,seg=seg,annuli_width = annuli_widths, pacman=pacman)
         
         #calculate the balmer decrement
         balmer_r     = ha/hb
@@ -118,6 +123,7 @@ def main():
     parser.add_argument('--row_fits_path', type=str, required=True, help='Path to table row info')
     parser.add_argument('--profile_fits_path', type=str, required=True, help='Path to save the radial profile table')
     parser.add_argument('--annuli_width', type=int, default=1, help='width of each elliptical ring apereture, in unit of pixels')
+    parser.add_argument('--pacman', action='store_true', help='apply the double pacman mask (off by default)')
     args = parser.parse_args()
     
     if os.path.exists(args.profile_fits_path):
@@ -129,7 +135,8 @@ def main():
             row_fits_path=args.row_fits_path,
             extracted_fits_path=args.extracted_fits_path,
             profile_fits_path=args.profile_fits_path,
-            annuli_widths=args.annuli_width
+            annuli_widths=args.annuli_width,
+            pacman=args.pacman
             )
         #except Exception as e:
         #    print(f"Error during gen radial profiles for file {args.extracted_fits_path}: {e}")

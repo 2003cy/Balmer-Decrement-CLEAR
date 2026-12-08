@@ -6,7 +6,7 @@ channels = ["conda-forge"]
 platforms = ["linux-64"]
 
 [dependencies]
-python = ">=3.11,<3.13"
+python = ">=3.11,<3.12"  # snakemake 7.x mis-parses f-strings with {{wildcards}} under Python 3.12
 numpy = "*"
 astropy = "*"
 matplotlib = "*"
@@ -17,8 +17,10 @@ ipykernel = ">=7.2.0,<8"
 [pypi-dependencies]
 # snakemake: conda-forge candidate set is too constrained; pip resolves cleanly
 snakemake = "*"
+pulp = "<2.8"  # snakemake 7.x calls pulp.list_solvers (renamed in pulp >= 2.8)
 ipykernel = "*"
 drizzlepac = "*"
+sbcontrast = "==1.0.2"  # surface-brightness limits in stage 5 (utils/rprofiles/sblimit.py)
 
 [tasks]
 # Run the full Snakemake pipeline
