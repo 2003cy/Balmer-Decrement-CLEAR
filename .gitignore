@@ -6,9 +6,12 @@ test_snakemake/
 **._**
 output/*
 !output/diagnosticplot.png
+output_revision/
 **.fits
 .DS_Store
 .vscode/
 .pixi/
 logs/
 paper/
+referee.txt
+referee.md

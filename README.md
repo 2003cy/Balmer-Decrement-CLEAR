@@ -67,7 +67,8 @@ the download checkpoint, then collects results).
 | 4 | `4_line_map_extraction.py` | Extract Hα & Hβ line maps, NII-correct (Zahid+14), PSF-match Hβ | `data_extracted/` |
 | 5 | `5_radial_profiles.py` | Elliptical-annulus photometry → radial SB & Balmer-decrement profiles | `data_radial_profiles/` |
 | 6 | `6_diag_plot.py` | Per-galaxy diagnostic plot (the figure above) | `plots/diagnostic_plot_all/` |
-| 7 | `7_collect_results.py` | Stack all per-object profiles into one master table | `output/master_table.fits` |
+| 7 | `7_collect_results.py` | Stack all per-object profiles into one master table | `master_table.fits` |
+| 8 | `8_final_selection.py` | has_profile & galaxy & visual inspection → final sample | `selected_objects.fits` |
 
 ### Final analysis
 

@@ -4,7 +4,8 @@ from   astropy.io import fits
 from   astropy.table import Table
 from   matplotlib import cm
 import numpy as np
-from   photutils.aperture import EllipticalAperture
+from   photutils.aperture import EllipticalAperture, aperture_photometry
+from   utils.rprofiles.aperture import ellip_aperture_series
 from   astropy.visualization import LogStretch, ImageNormalize
 from   utils.colors import color1, color2, color3, color_notation
 import matplotlib
@@ -78,7 +79,22 @@ def style_profile_axis(ax, title, xlabel='Distance (kpc)'):
     ax.legend(frameon=False, fontsize=13, loc='best')
 
 
-def plot_for_obj(extracted_fits_path, profile_fits_path, save_plot_path):
+#---------------------------------------------------------------
+# Referee Major 2 ("consideration of the effect of the PSF on the intrinsic gradients"):
+# show the Ha PSF measured in the same annuli as the data
+#---------------------------------------------------------------
+def psf_profile(psf_ha_path, obj, image):
+    psf = fits.getdata(psf_ha_path, 1).astype(float)
+    img = np.zeros(image.data.shape)
+    c, h = int((img.shape[0] - 2) / 2), psf.shape[0] // 2  # same centre as the annuli
+    img[c - h:c + h + 1, c - h:c + h + 1] = psf / psf.sum()
+    _, apertures = ellip_aperture_series(obj, image)
+    return np.array([aperture_photometry(img, ap, method='subpixel', subpixels=6)['aperture_sum'][0]
+                     / ap.area_overlap(img, method='subpixel', subpixels=6) for ap in apertures])
+#---------------------------------------------------------------
+
+
+def plot_for_obj(extracted_fits_path, profile_fits_path, save_plot_path, psf_ha_path=None):
     with fits.open(profile_fits_path) as hdul:
         obj = Table(hdul[1].data)[0]
         r=obj['distance']/0.1 * obj['pixel_length'] #in kpc
@@ -151,6 +167,13 @@ def plot_for_obj(extracted_fits_path, profile_fits_path, save_plot_path):
         ax.plot(r, ha_lim, color=color2, linestyle='-.', alpha=0.6, linewidth=2.5, label=r'H$\alpha$ limit')
         #plot detected ha
         ax.scatter(r[mask_detected], ha[mask_detected], facecolors='none', edgecolors='black', s=55, linewidths=1.5, label='Detected',zorder=10)
+        #---------------------------------------------------------------
+        # Referee Major 2: Ha PSF profile, scaled to the central annulus
+        #---------------------------------------------------------------
+        if psf_ha_path is not None:
+            psf_sb = psf_profile(psf_ha_path, obj, hdul[4])
+            ax.plot(r, psf_sb * ha[0] / psf_sb[0], color='black', linestyle='--', linewidth=2, label=r'H$\alpha$ PSF')
+        #---------------------------------------------------------------
         
         # shared y-limits for Ha and Hb so both panels use the same ytick labels
         sb_vals = np.concatenate([ha + ha_err, hb + hb_err, ha_lim, hb_lim])
@@ -192,7 +215,7 @@ def plot_for_obj(extracted_fits_path, profile_fits_path, save_plot_path):
             label=r'> 1-$\sigma$', zorder=10
         )
         ax.axhline(y=2.86, color='black', linestyle='--', linewidth=2.5, alpha=0.8, label='2.86')
-        ax.fill_between(r, 2.86*0.8, 2.86*1.2, color=color1, alpha=0.18)
+        ax.fill_between(r, 2.75, 3.04, color=color1, alpha=0.18)  # Case B ratio for Te = 5000-20000 K (Osterbrock & Ferland 2006)
         ax.set_xlim(-0.2, xlim)
         ax.set_ylim(0, np.nanmin([np.nanmax(balmer)+3,25]))
         style_profile_axis(ax, r'Balmer Decrement H$\alpha$/H$\beta$')
@@ -207,9 +230,10 @@ def cli():
     parser.add_argument('--extracted_fits_path', type=str, help='Path to the extracted fits file.')
     parser.add_argument('--profile_fits_path', type=str, help='Path to the profile fits file.')
     parser.add_argument('--save_plot_path', type=str, help='Path to save the diagnostic plot.')
+    parser.add_argument('--psf_ha_path', type=str, default=None, help='Path to the Ha PSF (adds its radial profile).')
     args = parser.parse_args()
     
-    plot_for_obj(args.extracted_fits_path, args.profile_fits_path, args.save_plot_path)
+    plot_for_obj(args.extracted_fits_path, args.profile_fits_path, args.save_plot_path, args.psf_ha_path)
     print(f"Diagnostic plot saved to {args.save_plot_path}")
     
 if __name__ == "__main__":
